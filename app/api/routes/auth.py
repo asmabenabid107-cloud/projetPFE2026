@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db.session import get_db
 from app.api.deps import get_current_user
+from app.core.courier_state import sync_courier_state
 from app.core.security import hash_password, verify_password, create_access_token
 from app.models.user import User
 from app.schemas.auth import (
@@ -127,7 +128,7 @@ def login_shipper(payload: LoginRequest, db: Session = Depends(get_db)):
 @router.post("/courier/register")
 def register_courier(payload: RegisterRequest, db: Session = Depends(get_db)):
     _create_user(db, payload, role="courier")
-    return {"ok": True, "message": "Inscription reçue. En attente de confirmation admin."}
+    return {"ok": True, "message": "I   nscription reçue. En attente de confirmation admin."}
 
 
 # -----------------------
@@ -146,6 +147,16 @@ def login_courier(payload: LoginRequest, db: Session = Depends(get_db)):
 
     if not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email ou mot de passe invalide")
+
+    if sync_courier_state(db, user):
+        db.commit()
+        db.refresh(user)
+
+    if user.courier_status == "temporary_leave":
+        raise HTTPException(status_code=403, detail="Compte en conge temporaire")
+
+    if user.courier_status == "contract_ended":
+        raise HTTPException(status_code=403, detail="Contrat termine")
 
     token = create_access_token({"sub": str(user.id), "role": user.role})
     return {"access_token": token, "token_type": "bearer"}
@@ -210,7 +221,12 @@ def get_me(current_user: User = Depends(get_current_user)):
         "email": current_user.email,
         "phone": current_user.phone,
         "role": current_user.role,
+        "is_approved": current_user.is_approved,
         "is_active": current_user.is_active,
+        "assigned_region": current_user.assigned_region,
+        "courier_status": current_user.courier_status,
+        "manual_courier_status": current_user.manual_courier_status,
+        "contract_end_date": current_user.contract_end_date.isoformat() if current_user.contract_end_date else None,
     }
 
 
@@ -224,6 +240,9 @@ def update_me(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    if payload.full_name:
+        current_user.name = payload.full_name.strip()
+
     if payload.email and payload.email != current_user.email:
         exists = db.query(User).filter(User.email == payload.email).first()
         if exists:
@@ -250,5 +269,10 @@ def update_me(
         "email": current_user.email,
         "phone": current_user.phone,
         "role": current_user.role,
+        "is_approved": current_user.is_approved,
         "is_active": current_user.is_active,
+        "assigned_region": current_user.assigned_region,
+        "courier_status": current_user.courier_status,
+        "manual_courier_status": current_user.manual_courier_status,
+        "contract_end_date": current_user.contract_end_date.isoformat() if current_user.contract_end_date else None,
     }

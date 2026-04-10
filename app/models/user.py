@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, func
+from sqlalchemy import Boolean, Column, Date, DateTime, Integer, String, func
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 
@@ -16,11 +16,16 @@ class User(Base):
     role = Column(String(20), nullable=False, default="shipper")
     is_approved = Column(Boolean, nullable=False, default=False)
     is_active = Column(Boolean, nullable=False, default=True)
+    assigned_region = Column(String(120), nullable=True)
+    courier_status = Column(String(30), nullable=True)
+    manual_courier_status = Column(String(30), nullable=True)
+    contract_end_date = Column(Date, nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    # ✅ IMPORTANT: doit exister si Colis.shipper back_populates="colis"
+    
     colis = relationship("Colis", back_populates="shipper", cascade="all, delete-orphan")
+    leave_requests = relationship("CourierLeaveRequest", back_populates="courier", cascade="all, delete-orphan")
 
     @property
     def hashed_password(self) -> str:

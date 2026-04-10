@@ -29,5 +29,6 @@ class ResetPasswordRequest(BaseModel):
 
 # ✅ MANQUAIT CHEZ TOI
 class UpdateProfileRequest(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=255)
     email: Optional[EmailStr] = None
     phone: Optional[str] = None

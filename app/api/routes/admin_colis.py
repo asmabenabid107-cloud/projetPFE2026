@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
 
 from app.db.session import get_db
 from app.api.deps import get_current_user
@@ -10,17 +9,18 @@ from app.schemas.colis import ColisResponse
 
 router = APIRouter(prefix="/admin/colis", tags=["admin-colis"])
 
+
 def require_admin(current_user: User = Depends(get_current_user)):
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Admin requis")
     return current_user
 
-# GET /admin/colis  -> tous les colis
-@router.get("", response_model=List[ColisResponse])
+
+@router.get("", response_model=list[ColisResponse])
 def get_all_colis(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     return db.query(Colis).order_by(Colis.created_at.desc()).all()
 
-# POST /admin/colis/{id}/approve
+
 @router.post("/{colis_id}/approve")
 def approve_colis(colis_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     colis = db.query(Colis).filter(Colis.id == colis_id).first()
@@ -30,7 +30,7 @@ def approve_colis(colis_id: int, db: Session = Depends(get_db), admin: User = De
     db.commit()
     return {"message": "Colis accepté", "id": colis_id}
 
-# POST /admin/colis/{id}/reject
+
 @router.post("/{colis_id}/reject")
 def reject_colis(colis_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     colis = db.query(Colis).filter(Colis.id == colis_id).first()

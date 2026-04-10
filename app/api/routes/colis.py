@@ -11,7 +11,7 @@ from app.models.user import User
 
 router = APIRouter(prefix="/colis", tags=["colis"])
 
-# ✅ IMPORTANT: path = "" pour éviter /colis -> /colis/ (307)
+
 @router.get("", response_model=List[ColisResponse])
 def get_all_colis(
     db: Session = Depends(get_db),
@@ -35,7 +35,6 @@ def get_colis(
     return colis
 
 
-# ✅ IMPORTANT: path = "" pour éviter 307 sur POST
 @router.post("", response_model=ColisResponse, status_code=status.HTTP_201_CREATED)
 def create_colis(
     colis_data: ColisCreate,
